@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install the HOME-key and "No signal" hooks on the TV, from this computer.
+# Install the HOME-key, "No signal" and power-on hooks on the TV, from this computer.
 #   home-key/install.sh [ssh-host]        (default host: lg-tv)
 #   DRY=1 home-key/install.sh             build only, don't touch the TV
 # LG's files are not in this repo: the originals are read from the TV, the
@@ -32,5 +32,6 @@ echo "built patched files in $build"
 
 ssh "$host" "mkdir -p $base"
 scp -q "$build"/* "$here/nosignal.jpg" "$here/uninstall.sh" "$host:$base/"
-scp -q "$here/30-home-launcher" "$host:/var/lib/webosbrew/init.d/30-home-launcher"
-ssh "$host" "chmod 755 /var/lib/webosbrew/init.d/30-home-launcher $base/uninstall.sh && sh /var/lib/webosbrew/init.d/30-home-launcher && tail -6 /tmp/home-launcher.log"
+scp -q "$here/30-home-launcher" "$here/40-home-on-wake" "$host:/var/lib/webosbrew/init.d/"
+ssh "$host" "chmod 755 /var/lib/webosbrew/init.d/30-home-launcher /var/lib/webosbrew/init.d/40-home-on-wake $base/uninstall.sh &&
+  sh /var/lib/webosbrew/init.d/30-home-launcher && /var/lib/webosbrew/init.d/40-home-on-wake now && tail -6 /tmp/home-launcher.log"

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Runs at boot from /var/lib/webosbrew/init.d (Homebrew Channel).
+# Opens the home launcher every time the TV is switched on - after a full
+# restart and after waking from standby (the usual "off" with Quick Start+) -
+# instead of the last input or app. The last input keeps running behind it.
+# It starts a small watcher that follows the TV's power state over the Luna
+# bus; it makes no network calls. Undo: /var/lib/webosbrew/home-launcher/uninstall.sh
+#   40-home-on-wake          at boot: start the watcher (the first "on" counts)
+#   40-home-on-wake now      on a TV that's already on (install.sh): start it quietly
+pidfile=/tmp/home-on-wake.pid
+log() { echo "$(cut -d' ' -f1 /proc/uptime)s $1" >>/tmp/home-launcher.log; }
+
+if [ "${1:-}" = --watch ]; then
+    echo $$ >$pidfile
+    armed=$2
+    # A state update with "Suspend", "Active Standby" or "Power Off" arms it; the
+    # next "Active" (screen on, in use) opens the launcher. "Screen Saver" and
+    # "Screen Off" don't count, so neither does waking the screen from those.
+    while :; do
+        luna-send -i luna://com.webos.service.tvpower/power/getPowerState '{"subscribe":true}' 2>/dev/null |
+        while read -r line; do
+            case "$line" in
+                *Suspend*|*'Active Standby'*|*'Power Off'*) armed=1 ;;
+                *'"state": "Active"'*|*'"state":"Active"'*)
+                    if [ "$armed" = 1 ]; then
+                        armed=0; sleep 3
+                        luna-send -n 1 luna://com.webos.applicationManager/launch '{"id":"local.home.launcher"}' >/dev/null 2>&1
+                        log "power on -> local.home.launcher"
+                    fi ;;
+            esac
+        done
+        armed=0
+        sleep 5     # the power service went away: subscribe again
+    done
+fi
+
+[ -f $pidfile ] && kill -0 "$(cat $pidfile)" 2>/dev/null && exit 0
+if [ "${1:-}" = now ]; then start=0; else start=1; fi
+setsid "$0" --watch $start </dev/null >/dev/null 2>&1 &
+log "power-on watcher started"

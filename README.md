@@ -2,7 +2,8 @@
 
 An offline home screen for a rooted LG OLED CX (webOS 5): an alpine scene that
 follows the weather (sun, cloud, fog, rain, snow, storms, night), floating frosted-glass icons, the clock, the weather, and live CPU, memory and
-network figures. The Home button opens it instead of LG's ribbon, and the
+network figures. The Home button opens it instead of LG's ribbon, the TV opens it
+every time it's switched on (instead of the last input), and the
 "No signal" screen on an empty input shows the same scene.
 
 ![The home screen (browser preview with the example data)](docs/home-screen.jpg)
@@ -42,7 +43,7 @@ python3 -I tools/build-ipk.py            # -> dist/local.home.launcher_<version>
 scp dist/*.ipk lg-tv:/tmp/home-launcher.ipk
 ssh lg-tv 'luna-send -i luna://com.webos.appInstallService/dev/install \
   "{\"id\":\"local.home.launcher\",\"ipkUrl\":\"/tmp/home-launcher.ipk\",\"subscribe\":true}"'
-home-key/install.sh                      # Home button + "No signal" screen
+home-key/install.sh                      # Home button, "No signal" screen, open on power-on
 ```
 
 Privacy script (optional):
@@ -84,7 +85,9 @@ The TV fetches the entities itself through the Homebrew Channel, so the token ne
 
 ## Undo
 
-- Home button and "No signal" screen: `ssh lg-tv /var/lib/webosbrew/home-launcher/uninstall.sh`
+- Home button, "No signal" screen and opening on power-on: `ssh lg-tv /var/lib/webosbrew/home-launcher/uninstall.sh`
+
+Opening on power-on: `home-key/40-home-on-wake` runs at boot and keeps a small watcher on the TV's power state (`com.webos.service.tvpower`). After standby (the usual "off" with Quick Start+) or a full restart, it opens the launcher about 3 seconds after the screen comes on; the last input keeps running behind it. Waking from the screensaver or screen-off doesn't count. If a console turns the TV on through HDMI-CEC, the TV still opens the launcher.
 - Privacy script: delete `/var/lib/webosbrew/init.d/20-privacy-extra` and reboot.
 - If a boot script ever misbehaves, the Homebrew Channel failsafe skips all of them on the next boot.
 - After a firmware update, the boot hook leaves any LG file it doesn't recognise alone, so LG's own Home comes back rather than breaking.

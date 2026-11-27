@@ -89,7 +89,9 @@ body.preview #viewport { top: 40px; }
 #nas .arc { stroke: var(--nas); }
 #nas .stat-val { font-size: 26px; min-width: 0; white-space: nowrap; }
 #nas .stat-lbl { font-size: 15px; margin-top: 3px; white-space: nowrap; }
-#nas-vol .stat-val { min-width: 58px; }
+#nas-vol .stat-val, #nas-cpu .stat-val, #nas-mem .stat-val { min-width: 58px; }
+#nas #nas-cpu .arc { stroke: var(--cpu); }
+#nas #nas-mem .arc { stroke: var(--mem); }
 #nas .health { width: 12px; height: 12px; border-radius: 50%; margin-right: 14px; background: var(--ok); box-shadow: 0 0 10px var(--ok); flex: none; }
 #nas .health.warn { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
 #nas .health.bad { background: var(--bad); box-shadow: 0 0 12px var(--bad); }

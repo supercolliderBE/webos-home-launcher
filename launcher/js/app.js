@@ -585,7 +585,8 @@
   // ------------------------------------------------------------- NAS (via Home Assistant)
   var nasBusy = false;
   function nasIds(p) {
-    var ids = ['sensor.' + p + '_volume_1_volume_used', 'sensor.' + p + '_volume_1_used_space', 'sensor.' + p + '_volume_1_status'];
+    var ids = ['sensor.' + p + '_volume_1_volume_used', 'sensor.' + p + '_volume_1_used_space', 'sensor.' + p + '_volume_1_status',
+               'sensor.' + p + '_cpu_utilization_total', 'sensor.' + p + '_memory_usage_real'];
     for (var d = 1; d <= 4; d++) ids.push('sensor.' + p + '_drive_' + d + '_temperature', 'sensor.' + p + '_drive_' + d + '_status',
       'binary_sensor.' + p + '_drive_' + d + '_exceeded_max_bad_sectors', 'binary_sensor.' + p + '_drive_' + d + '_below_min_remaining_life');
     return ids;
@@ -616,6 +617,12 @@
             st('binary_sensor.' + p + '_drive_' + d + '_below_min_remaining_life') === 'on') health = health === 'bad' ? 'bad' : 'warn';
       }
       setRing('nas-vol', Math.round(pct));
+      // CPU / memory: shown only when the NAS integration provides them.
+      [['nas-cpu', '_cpu_utilization_total'], ['nas-mem', '_memory_usage_real']].forEach(function (r) {
+        var v = parseFloat(st('sensor.' + p + r[1])), el = $('#' + r[0]);
+        el.hidden = isNaN(v);
+        if (!isNaN(v)) setRing(r[0], Math.round(v));
+      });
       pill.querySelector('.nas-name').textContent = n.name;
       $('#nas-space .stat-val').textContent = isNaN(used) ? '–' : bytes(used) + ' / ' + bytes(used / (pct / 100));
       $('#nas-drives .stat-val').textContent = temps.length ? temps.join(' · ') : '–';

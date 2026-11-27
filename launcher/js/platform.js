@@ -135,6 +135,8 @@ var Platform = (function () {
       set('sensor.' + p + '_volume_1_volume_used', 48.9, '%');
       set('sensor.' + p + '_volume_1_used_space', 1.874, 'TB');
       set('sensor.' + p + '_volume_1_status', 'normal');
+      set('sensor.' + p + '_cpu_utilization_total', 12 + Math.round(Math.random() * 20), '%');
+      set('sensor.' + p + '_memory_usage_real', 29, '%');
       [1, 2].forEach(function (d) {
         set('sensor.' + p + '_drive_' + d + '_temperature', 21 + d, '°C');
         set('sensor.' + p + '_drive_' + d + '_status', 'normal');

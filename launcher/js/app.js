@@ -567,7 +567,7 @@
     s.querySelector('.arc').style.strokeDashoffset = String(157.08 * (1 - Math.max(0, Math.min(100, pct)) / 100));
     s.querySelector('.stat-val').textContent = pct + '%';
   }
-  var statsBusy = false;
+  var statsBusy = false, statsFails = 0;
   function bytes(n) {
     var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
     while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
@@ -629,13 +629,19 @@
     if (document.hidden || statsBusy) return;
     statsBusy = true;
     Platform.stats().then(function (s) {
-      statsBusy = false;
+      statsBusy = false; statsFails = 0;
+      $('#stats').hidden = false;
       if (s.cpu !== undefined) setRing('stat-cpu', s.cpu);
       if (s.mem !== undefined) setRing('stat-mem', s.mem);
       if (s.rxRate !== undefined) { $('#stat-net .net-down').textContent = rate(s.rxRate); $('#stat-net .net-up').textContent = rate(s.txRate); }
       if (s.rxTotal !== undefined) $('#stat-net .net-total').textContent = s.net === 'Offline' ? 'Offline' : 'Total ↓ ' + bytes(s.rxTotal) + '  ↑ ' + bytes(s.txTotal);
       paintPill();
-    }, function () { statsBusy = false; $('#stats').hidden = true; });
+    }, function () {
+      // One slow call (e.g. at start-up, when several share the shell) shouldn't take the
+      // pill away; hide it only after repeated failures, and bring it back on the next success.
+      statsBusy = false;
+      if (++statsFails >= 3) $('#stats').hidden = true;
+    });
   }
 
   function paintGlass() {

@@ -1,0 +1,77 @@
+--- a/main.qml
++++ b/main.qml
+@@ -11,6 +11,7 @@
+  * LICENSE@@@ */
+ 
+ import QtQuick 2.7
++import WebOSServices 1.0
+ import "AppInitializer"
+ import "Utilities"
+ import "Controllers"
+@@ -120,6 +121,44 @@
+     }
+     //Slots
+ 
++
++    // ---- local.home.launcher: HOME opens our launcher instead of LG's ribbon.
++    // LG Home is still started (SAM needs it); it stays invisible and only
++    // forwards the launch. Launching LG Home with {"stock":true}, or a failed
++    // launch of ours, shows LG's own Home as before.
++    property string homeTarget: "local.home.launcher"
++    property bool stockHome: false
++    property string redirectMode: ""
++    Service {
++        id: homeRedirect
++        appId: rootWindow.appId
++        onCallSuccess: { printLog("[HOMEKEY] launched " + rootWindow.homeTarget); homeHide.count = 0; rootWindow.hideWindow(); homeHide.restart(); }
++        onCallFailure: rootWindow.redirectFailed()
++        onError: rootWindow.redirectFailed()
++    }
++    // Our launcher may already be in front (HOME pressed on it): then nothing
++    // hides LG Home's window, which would keep the remote's keys. Hide it now
++    // and again after LG's own late "show window" calls (relaunching status).
++    Timer {
++        id: homeHide
++        property int count: 0
++        interval: 250; repeat: true
++        onTriggered: {
++            if (rootWindow.stockHome || ++count > 8) { stop(); return; }
++            rootWindow.hideWindow();
++        }
++    }
++    function redirectHome(mode, param) {
++        if (mode === "preload" || (param && param.stock === true)) { stockHome = (mode !== "preload"); return false; }
++        stockHome = false; redirectMode = mode;
++        homeRedirect.call("luna://com.webos.applicationManager/", "launch", JSON.stringify({ id: homeTarget }));
++        return true;
++    }
++    function redirectFailed() {
++        printLog("[HOMEKEY] launch failed; showing LG Home");
++        stockHome = true;
++        lifeCycleController.startStock(redirectMode || "main");
++    }
+ 
+     //UI Controller
+     UIController {
+@@ -127,6 +166,8 @@
+         id: uiController
+ 
+         anchors.fill: parent
++        visible: rootWindow.stockHome
++        enabled: visible
+     }
+ 
+     //Process Launch Parameter
+@@ -150,7 +191,12 @@
+         }
+ 
+         function start(mode) {
++            if (rootWindow.redirectHome(mode, launchParam)) return;
++            startStock(mode);
++        }
+ 
++        function startStock(mode) {
++
+             printLog("[LIFECYCLE] start new mode: " + mode)
+ 
+             if(!appInitializer.readyToRun) {

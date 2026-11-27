@@ -1,0 +1,124 @@
+/* Platform layer. The launcher itself never makes network requests: on the TV it
+ * only talks to local webOS services over the Luna bus (PalmServiceBridge).
+ * In a desktop browser it runs as a preview using data/tv-data.js. */
+var Platform = (function () {
+  var onTV = typeof window.PalmServiceBridge !== 'undefined';
+
+  function luna(uri, params) {
+    return new Promise(function (resolve, reject) {
+      var bridge = new PalmServiceBridge();
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; reject({ errorText: 'timeout: ' + uri }); } }, 8000);
+      bridge.onservicecallback = function (msg) {
+        if (done) return;
+        done = true; clearTimeout(timer);
+        var r; try { r = JSON.parse(msg); } catch (e) { r = { returnValue: false, errorText: 'bad reply' }; }
+        if (r.returnValue === false) reject(r); else resolve(r);
+      };
+      bridge.call(uri, JSON.stringify(params || {}));
+    });
+  }
+
+  // Root shell through Homebrew Channel, for calls a normal app may not make.
+  function exec(command) {
+    return luna('luna://org.webosbrew.hbchannel.service/exec', { command: command })
+      .then(function (r) { return r.stdoutString || ''; });
+  }
+
+  function lunaOrExec(uri, params) {
+    return luna(uri, params).catch(function () {
+      var cmd = "luna-send -n 1 '" + uri + "' '" + JSON.stringify(params || {}).replace(/'/g, "'\\''") + "'";
+      return exec(cmd).then(function (out) { return JSON.parse(out); });
+    });
+  }
+
+  var tv = {
+    name: 'tv',
+    // Live app list, merged over the bundled snapshot so names/icons stay right
+    // after you install or remove apps.
+    listItems: function () {
+      var base = TV_DATA.items.map(function (i) { return Object.assign({}, i); });
+      return lunaOrExec('luna://com.webos.applicationManager/listApps', {}).then(function (r) {
+        var seen = {};
+        base.forEach(function (i) { seen[i.id] = i; });
+        (r.apps || []).forEach(function (a) {
+          if (a.id === 'com.webos.app.discovery' || a.id === 'com.webos.app.sportsteamsettings' || a.id === 'local.home.launcher') return;
+          if (!a.visible || a.hidden) return;
+          var icon = a.largeIcon || a.icon || '';
+          if (icon && icon.charAt(0) !== '/' && a.folderPath) icon = a.folderPath + '/' + icon;
+          var item = seen[a.id];
+          if (!item) {
+            item = { id: a.id, kind: 'app', title: a.title, bg: (a.iconColor || '').toLowerCase() };
+            base.push(item); seen[a.id] = item;
+          }
+          if (icon) item.tvIcon = icon;
+        });
+        // Drop snapshot apps that are no longer installed (inputs and extras stay).
+        var live = {};
+        (r.apps || []).forEach(function (a) { live[a.id] = true; });
+        return base.filter(function (i) { return i.kind === 'input' || live[i.id]; });
+      }).catch(function () { return base; });
+    },
+    iconURL: function (item) { return item.tvIcon ? 'file://' + item.tvIcon : ''; },
+    launch: function (item) {
+      return luna('luna://com.webos.applicationManager/launch', { id: item.id });
+    },
+    // CPU / memory / network from the kernel, read locally (one small shell call).
+    stats: function () {
+      return exec('head -1 /proc/stat; grep -E "^(MemTotal|MemAvailable):" /proc/meminfo; ' +
+                   'echo eth $(cat /sys/class/net/eth0/operstate); echo wlan $(cat /sys/class/net/wlan0/operstate); ' +
+                   'grep -E "^ *(eth0|wlan0):" /proc/net/dev')
+        .then(parseStats);
+    }
+  };
+
+  var prevCpu = null, prevNet = null;
+  function parseStats(out) {
+    var r = {}, lines = out.split('\n'), rx = 0, tx = 0, haveNet = false;
+    lines.forEach(function (l) {
+      var m = /^\s*(eth0|wlan0):\s*(.*)$/.exec(l);
+      if (m) { var v = m[2].trim().split(/\s+/).map(Number); rx += v[0] || 0; tx += v[8] || 0; haveNet = true; return; }
+      var f = l.trim().split(/\s+/);
+      if (f[0] === 'cpu') {
+        var n = f.slice(1).map(Number), idle = n[3] + (n[4] || 0), total = n.reduce(function (a, b) { return a + b; }, 0);
+        if (prevCpu) { var dt = total - prevCpu.total; r.cpu = dt > 0 ? Math.round(100 * (1 - (idle - prevCpu.idle) / dt)) : 0; }
+        prevCpu = { idle: idle, total: total };
+      }
+      if (f[0] === 'MemTotal:') r.memTotal = +f[1];
+      if (f[0] === 'MemAvailable:') r.memAvail = +f[1];
+      if (f[0] === 'eth' && f[1] === 'up') r.net = 'Ethernet';
+      if (f[0] === 'wlan' && f[1] === 'up' && !r.net) r.net = 'Wi-Fi';
+    });
+    if (r.memTotal) r.mem = Math.round(100 * (1 - r.memAvail / r.memTotal));
+    if (!r.net) r.net = 'Offline';
+    if (haveNet) {   // totals since boot, speeds from the change since the last poll
+      var now = Date.now();
+      r.rxTotal = rx; r.txTotal = tx;
+      if (prevNet && now > prevNet.t) { var dt = (now - prevNet.t) / 1000; r.rxRate = Math.max(0, (rx - prevNet.rx) / dt); r.txRate = Math.max(0, (tx - prevNet.tx) / dt); }
+      prevNet = { rx: rx, tx: tx, t: now };
+    }
+    return r;
+  }
+
+  var browser = {
+    name: 'browser',
+    listItems: function () {
+      return Promise.resolve(TV_DATA.items.map(function (i) { return Object.assign({}, i); }));
+    },
+    iconURL: function (item) { return item.previewIcon || ''; },
+    launch: function (item) { return Promise.resolve({ preview: true }); },
+    // Simulated in the preview (the TV reads the real values).
+    stats: (function () {
+      var cpu = 14, mem = 66, rx = 3.4e9, tx = 4.1e8, rr = 2.2e6, tr = 1.2e5;
+      return function () {
+        cpu = Math.max(4, Math.min(60, cpu + (Math.random() - 0.5) * 10));
+        mem = Math.max(55, Math.min(80, mem + (Math.random() - 0.5) * 2));
+        rr = Math.max(4e4, Math.min(9e6, rr * (0.6 + Math.random() * 0.8))); tr = Math.max(4e3, Math.min(6e5, tr * (0.6 + Math.random() * 0.8)));
+        rx += rr * 3; tx += tr * 3;
+        return Promise.resolve({ cpu: Math.round(cpu), mem: Math.round(mem), net: 'Ethernet', rxRate: rr, txRate: tr, rxTotal: rx, txTotal: tx });
+      };
+    })()
+  };
+
+  return onTV ? tv : browser;
+})();

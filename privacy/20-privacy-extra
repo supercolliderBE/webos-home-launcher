@@ -1,0 +1,68 @@
+#!/bin/sh
+# 20-privacy-extra — runs at boot from /var/lib/webosbrew/init.d after 10-cxprivacy.
+# Closes the gaps 10-cxprivacy leaves:
+#   1. stops LG's crash/analytics/ad daemons for this boot (runtime mask: rootfs untouched)
+#   2. blocks LG ad / recommendation / logging hosts in /etc/hosts (store + homebrew keep working)
+#   3. firewalls Chrome remote debugging (9998) and rawin's setup server (8898) to localhost + one admin IP
+# Undo: rm /var/lib/webosbrew/init.d/20-privacy-extra && reboot.
+# If anything here crashes boot, Homebrew Channel's failsafe skips init.d on the next boot.
+
+# The one computer allowed to reach the debug port: its IP in this file, e.g.
+#   echo 192.168.1.20 > /var/lib/webosbrew/admin-ip
+# Without the file only the TV itself can.
+ADMIN_IP=$(cat /var/lib/webosbrew/admin-ip 2>/dev/null)
+LOG=/tmp/privacy-extra.log
+exec >>"$LOG" 2>&1
+echo "=== privacy-extra $(cut -d' ' -f1 /proc/uptime)s ==="
+
+# --- 1. daemons -------------------------------------------------------------
+# rdxd: crash/analytics report collector (AutoUpload=true in /etc/rdxd.conf)
+# crashd: crash dump collector; faultmanager: fault reports fed to rdxd
+for unit in rdxd crashd faultmanager; do
+    systemctl mask --runtime "$unit.service" >/dev/null 2>&1
+    # --no-block: a plain stop waits for systemd's boot queue (~90 s on the CX)
+    systemctl --no-block stop "$unit.service" 2>/dev/null
+    killall "$unit" 2>/dev/null
+    echo "stopped+masked: $unit"
+done
+
+# adoverlay-service is started on demand by the Luna hub, not systemd:
+# hide its binary so it cannot be relaunched, then stop it.
+: > /tmp/privacy-extra-empty
+for bin in /usr/sbin/adoverlay-service; do
+    if [ -f "$bin" ] && ! grep -Fq " $bin " /proc/mounts; then
+        mount --bind /tmp/privacy-extra-empty "$bin" && echo "blocked binary: $bin"
+    fi
+    killall "$(basename "$bin")" 2>/dev/null
+done
+
+# --- 2. hosts ---------------------------------------------------------------
+# Homebrew Channel rebuilds /etc/hosts on tmpfs each boot, so append every boot.
+HOSTS="
+de.ad.lgsmartad.com ad.lgsmartad.com eu.ad.lgsmartad.com
+de.info.lgsmartad.com info.lgsmartad.com eu.info.lgsmartad.com
+lgad.cjpowercast.com
+de.lgrecommends.lgappstv.com lgrecommends.lgappstv.com
+lgshoplog.lgappstv.com ibsstat.lgappstv.com
+rdx2.lgtvsdp.com
+qt2-ngfts.lge.com ngfts.lge.com
+"
+if grep -q "/etc/hosts" /proc/mounts && ! grep -q "# privacy-extra" /etc/hosts; then
+    {
+        echo ""
+        echo "# privacy-extra: LG ads, recommendations, usage/crash logging"
+        for h in $HOSTS; do echo "0.0.0.0 $h"; echo ":: $h"; done
+    } >> /etc/hosts
+    echo "hosts: blocked $(echo $HOSTS | wc -w) names"
+fi
+
+# --- 3. firewall ------------------------------------------------------------
+for port in 9998 8898; do
+    iptables -C INPUT -p tcp --dport "$port" -j DROP 2>/dev/null && continue
+    iptables -A INPUT -p tcp --dport "$port" -i lo -j ACCEPT
+    [ -n "$ADMIN_IP" ] && iptables -A INPUT -p tcp --dport "$port" -s "$ADMIN_IP" -j ACCEPT
+    iptables -A INPUT -p tcp --dport "$port" -j DROP
+    echo "firewalled: $port (lo + ${ADMIN_IP:-nobody else})"
+done
+
+echo "=== privacy-extra done ==="

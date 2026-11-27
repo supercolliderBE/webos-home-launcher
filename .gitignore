@@ -1,0 +1,14 @@
+.DS_Store
+# build output
+dist/
+home-key/build/
+# LG's fonts: fetched from the TV by tools/fetch-fonts.sh
+launcher/fonts/
+# app icons copied from the TV (preview only) and the raw TV snapshot
+launcher/data/icons/
+tv-snapshot/
+# local backups
+*.tar.gz
+# personal: your layout/location and the app list generated from your TV
+tools/my-layout.json
+launcher/data/tv-data.js

@@ -1,0 +1,11 @@
+--- a/ScreensaverPhotoList.js
++++ b/ScreensaverPhotoList.js
+@@ -113,3 +113,8 @@
+     }
+     return list;
+ }
++
++// ---- local.home.launcher: the "No signal" screen shows the home screen's
++// mountain scene instead of LG's sample photos (this later definition wins).
++var homeLauncherImage = "/var/lib/webosbrew/home-launcher/nosignal.jpg";
++function getImgList(panel) { return [homeLauncherImage]; }

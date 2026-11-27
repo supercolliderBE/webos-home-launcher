@@ -1,0 +1,11 @@
+--- a/Screensaver.qml
++++ b/Screensaver.qml
+@@ -95,7 +95,7 @@
+         }
+         height: photoHeader.height + textGap + photoBody.contentHeight + vMargin*2 + keyhelpVMargin + toggleKeyHelp.height
+ //        radius: mainViewRoot.getRelativeHeight(120)
+-        visible: guideAreaVisible && textBoxOverPhotoVisibleCondition
++        visible: false   // local.home.launcher: "No signal" is in the picture
+         opacity: (photoHeader.visible && photoHeader.text) || (photoBody.visible && photoBody.text)? 1:0
+         property int vMargin: mainViewRoot.getRelativeHeight(18)
+         property int hMargin: mainViewRoot.getRelativeWidth(55)

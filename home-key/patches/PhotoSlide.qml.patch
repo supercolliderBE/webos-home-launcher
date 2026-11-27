@@ -1,0 +1,10 @@
+--- a/PhotoSlide.qml
++++ b/PhotoSlide.qml
+@@ -57,6 +57,7 @@
+ 
+     Image {
+         id: img
++        anchors.fill: parent   // local.home.launcher: always full screen
+         fillMode: parent.fillMode
+         sourceSize.width: parent.width
+         sourceSize.height: parent.height

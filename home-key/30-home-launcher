@@ -1,0 +1,39 @@
+#!/bin/sh
+# Runs at boot from /var/lib/webosbrew/init.d (Homebrew Channel).
+#  - HOME key -> local.home.launcher (patched LG Home main.qml)
+#  - "No signal" screen -> the launcher's mountain scene, full screen, no LG box
+# Patched copies are bind-mounted over the firmware files; the read-only rootfs
+# is not changed. A file is only patched if the firmware's copy is exactly the
+# one the patch was made from, so after a firmware update LG's own stays.
+# Undo: /var/lib/webosbrew/home-launcher/uninstall.sh
+base=/var/lib/webosbrew/home-launcher
+home=/usr/palm/applications/com.webos.app.home/qml
+input=/usr/palm/applications/com.webos.app.inputcommon/qml
+log() { echo "$(cut -d' ' -f1 /proc/uptime)s $1" >>/tmp/home-launcher.log; logger -t home-launcher "$1"; }
+
+# patch <firmware file> <name in $base>  (name.original.* is the pristine copy)
+patch() {
+    target=$1; ours=$base/$2; orig=$base/$(echo "$2" | sed 's/\.\([a-z]*\)$/.original.\1/')
+    cmp -s "$target" "$ours" && return 0
+    if ! cmp -s "$target" "$orig"; then log "$target changed (firmware update?); left as LG's"; return 1; fi
+    mount -o bind "$ours" "$target" && log "patched $target"
+}
+
+patch $home/main.qml main.qml
+patch $input/Model/ScreensaverPhotoList.js ScreensaverPhotoList.js
+patch $input/TvComponent/ScreenSaver/Screensaver.qml Screensaver.qml
+patch $input/TvComponent/ScreenSaver/PhotoSlide.qml PhotoSlide.qml
+
+# LG Home and the input app start from CRIU snapshots that hold the original
+# files; hide the snapshot directories so they load the patched ones, then
+# restart both (each starts again on the next HOME / input).
+mkdir -p "$base/no-checkpoint"
+for app in com.webos.app.home com.webos.app.inputcommon; do
+    for t in /mnt/lg/cmn_data/checkpoint/$app /tmp/checkpoint/$app; do
+        if [ -d "$t" ] && ! grep -qF " $t " /proc/mounts; then
+            mount -o bind "$base/no-checkpoint" "$t" && mount -o remount,bind,ro "$t"
+        fi
+    done
+    for pid in $(pidof $app); do kill -KILL "$pid"; done
+done
+log "done"

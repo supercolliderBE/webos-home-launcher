@@ -680,7 +680,7 @@
         html += '<span class="svc ' + worst + '"><i></i>' + esc(x.name) + '</span>';
       });
       if (!known) throw new Error('no monitors');
-      row.innerHTML = '<span class="svc-sum' + (down ? ' bad' : '') + '">' + (down ? down + ' down' : 'All up') + '</span><div class="pill-div"></div>' + html;
+      row.innerHTML = '<span class="svc-sum' + (down ? ' bad' : '') + '">' + (down ? down + ' down' : 'All up') + '</span>' + html;
       pill.hidden = false;
       paintPanel(pill);
     }).catch(function () { svcBusy = false; pill.hidden = true; });

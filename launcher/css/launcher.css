@@ -96,20 +96,18 @@ body.preview #viewport { top: 40px; }
 #nas .health.warn { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
 #nas .health.bad { background: var(--bad); box-shadow: 0 0 12px var(--bad); }
 
-/* Services pill (Uptime Kuma): a status dot per service, under the NAS pill */
-#svc { right: 96px; top: 304px; height: 64px; border-radius: 22px; }
-#svc .svc-row { position: relative; display: flex; align-items: center; height: 100%; padding: 0 28px; white-space: nowrap; }
-#svc .svc { display: flex; align-items: center; margin-right: 24px; font-size: 20px; color: var(--text-dim); }
-#svc .svc:last-child { margin-right: 0; }
-#svc .svc i { width: 10px; height: 10px; border-radius: 50%; margin-right: 9px; flex: none;
-  background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-#svc .svc.pending i { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+/* Services pill (Uptime Kuma): a small vertical list under the clock and date */
+#svc { left: 92px; top: 318px; border-radius: 16px; }
+#svc .svc-row { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: 12px 20px 12px 16px; white-space: nowrap; }
+#svc .svc { display: flex; align-items: center; font-size: 17px; line-height: 27px; color: var(--text-dim); }
+#svc .svc i { width: 7px; height: 7px; border-radius: 50%; margin-right: 10px; flex: none;
+  background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+#svc .svc.pending i { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
 #svc .svc.maintenance i { background: var(--text-faint); box-shadow: none; }
 #svc .svc.down { color: var(--text); }
-#svc .svc.down i { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
-#svc .svc-sum { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-faint); margin-right: 24px; }
+#svc .svc.down i { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+#svc .svc-sum { font-size: 12px; line-height: 20px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 4px; }
 #svc .svc-sum.bad { color: var(--bad); }
-#svc .pill-div { height: 34px; margin-right: 24px; }
 #wx .wx-icon { width: 56px; height: 56px; margin-right: 12px; color: var(--text); }
 #wx .wx-icon svg { width: 100%; height: 100%; display: block; }
 #wx .wx-temp { font-size: 50px; font-weight: 300; line-height: 1; color: var(--text); margin-right: 18px; }
@@ -241,7 +239,7 @@ body.preview #viewport { top: 40px; }
 .field-note { font-size: 22px; color: var(--text-faint); margin: 12px 0 28px; }
 
 /* ---------- toast ---------- */
-#toast { position: absolute; left: 50%; top: 400px; transform: translate(-50%, -20px); opacity: 0; z-index: 9;
+#toast { position: absolute; left: 50%; top: 320px; transform: translate(-50%, -20px); opacity: 0; z-index: 9;
   background: rgba(240,244,248,.95); color: #0b0f14; font-size: 26px; padding: 16px 32px; border-radius: 40px;
   transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }

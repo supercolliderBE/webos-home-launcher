@@ -82,7 +82,7 @@ The TV fetches the entities itself through the Homebrew Channel, so the token ne
 
 ## Services widget (optional)
 
-A row of status dots for your [Uptime Kuma](https://github.com/louislam/uptime-kuma) monitors, read through Home Assistant's [Uptime Kuma integration](https://www.home-assistant.io/integrations/uptime_kuma/) (`sensor.<monitor>_status`). It uses the same token as the NAS widget. List the monitors to show in `tools/my-layout.json`. `id` is the monitor's entity name in Home Assistant; give a list to show several monitors as one dot (the worst status wins):
+A small list of status dots under the clock for your [Uptime Kuma](https://github.com/louislam/uptime-kuma) monitors, read through Home Assistant's [Uptime Kuma integration](https://www.home-assistant.io/integrations/uptime_kuma/) (`sensor.<monitor>_status`). It uses the same token as the NAS widget. List the monitors to show in `tools/my-layout.json`. `id` is the monitor's entity name in Home Assistant; give a list to show several monitors as one dot (the worst status wins):
 
 ```json
 "services": {"monitors": [

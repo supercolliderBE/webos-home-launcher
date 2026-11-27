@@ -579,7 +579,12 @@
   function paintPanel(g) {
     var w = g.offsetWidth;
     if (!w || w === g._glassW || !sceneReady) return;
-    g._glassW = w; Scene.glass(g.querySelector('.glass-bg'), g.offsetLeft, g.offsetTop, w, g.offsetHeight, 'rgba(10,14,20,.5)');
+    g._glassW = w; Scene.glass(g.querySelector('.glass-bg'), g.offsetLeft, g.offsetTop, w, g.offsetHeight, 'rgba(10,14,20,.5)', cssScale(g));
+  }
+  // The info pills are shrunk with a CSS transform (see launcher.css); the glass needs the factor.
+  function cssScale(g) {
+    var m = /^matrix\(([-\d.e]+)/.exec(getComputedStyle(g).transform || '');
+    return m ? parseFloat(m[1]) : 1;
   }
 
   // ------------------------------------------------------------- NAS (via Home Assistant)
@@ -597,7 +602,7 @@
   }
   function pollNas() {
     var n = Store.get().nas, pill = $('#nas');
-    if (!n || !n.on || !n.url || !n.name) { pill.hidden = true; return; }
+    if (!n || !n.on || !n.url || !n.name) { pill.hidden = true; layoutPills(); return; }
     if (document.hidden || nasBusy) return;
     nasBusy = true;
     var p = n.name.toLowerCase().replace(/[^a-z0-9_]/g, '_');
@@ -631,7 +636,16 @@
       $('#nas-drives .health').className = 'health' + (health === 'ok' ? '' : ' ' + health);
       pill.hidden = false;
       paintPanel(pill);
-    }).catch(function () { nasBusy = false; pill.hidden = true; });
+      layoutPills();
+    }).catch(function () { nasBusy = false; pill.hidden = true; layoutPills(); });
+  }
+  // NAS pill sits just left of the stats pill (or at the edge when the stats pill is hidden).
+  function layoutPills() {
+    var n = $('#nas'), s = $('#stats');
+    if (n.hidden) return;
+    var r = (s.hidden || !s.offsetWidth ? 96 : Math.round(96 + s.offsetWidth * cssScale(s) + 18)) + 'px';
+    if (n.style.right === r) return;
+    n.style.right = r; n._glassW = 0; paintPanel(n);
   }
   // Synology Security Advisor, as reported by the DSM integration: the sensor is 'on'
   // when any category isn't 'safe'; the categories are in its attributes.
@@ -664,12 +678,12 @@
       if (s.mem !== undefined) setRing('stat-mem', s.mem);
       if (s.rxRate !== undefined) { $('#stat-net .net-down').textContent = rate(s.rxRate); $('#stat-net .net-up').textContent = rate(s.txRate); }
       if (s.rxTotal !== undefined) $('#stat-net .net-total').textContent = s.net === 'Offline' ? 'Offline' : 'Total ↓ ' + bytes(s.rxTotal) + '  ↑ ' + bytes(s.txTotal);
-      paintPill();
+      paintPill(); layoutPills();
     }, function () {
       // One slow call (e.g. at start-up, when several share the shell) shouldn't take the
       // pill away; hide it only after repeated failures, and bring it back on the next success.
       statsBusy = false;
-      if (++statsFails >= 3) $('#stats').hidden = true;
+      if (++statsFails >= 3) { $('#stats').hidden = true; layoutPills(); }
     });
   }
 
@@ -679,7 +693,7 @@
       var tint = g.id === 'overlay' ? 'rgba(8,12,18,.62)' : g.id === 'drawer' ? 'rgba(8,11,16,.72)' : 'rgba(10,14,20,.5)';
       var x = g.offsetLeft, y = g.offsetTop;
       if (g.id === 'drawer') x = 1920 - g.offsetWidth;          // painted at its open position
-      Scene.glass(c, x, y, g.offsetWidth, g.offsetHeight, tint);
+      Scene.glass(c, x, y, g.offsetWidth, g.offsetHeight, tint, cssScale(g));
       if (g.id === 'stats' || g.id === 'nas') g._glassW = g.offsetWidth;
     });
   }

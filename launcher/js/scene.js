@@ -205,10 +205,12 @@ var Scene = (function () {
     });
   }
 
-  function glass(canvas, x, y, w, h, tint) {
+  // s: the panel's CSS scale (1 = none); it covers w*s × h*s of the scene, anchored top-right.
+  function glass(canvas, x, y, w, h, tint, s) {
+    s = s || 1;
     canvas.width = Math.max(1, Math.round(w)); canvas.height = Math.max(1, Math.round(h));
     var c = canvas.getContext('2d');
-    c.drawImage(soft, x, y, w, h, 0, 0, w, h);
+    c.drawImage(soft, x + w * (1 - s), y, w * s, h * s, 0, 0, w, h);
     c.fillStyle = tint || 'rgba(10,14,20,.55)'; c.fillRect(0, 0, w, h);
   }
 

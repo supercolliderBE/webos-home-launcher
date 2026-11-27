@@ -61,6 +61,10 @@ body.preview #viewport { top: 40px; }
 
 /* ---------- stats ---------- */
 #stats { right: 96px; top: 72px; height: 112px; border-radius: 30px; }
+/* The two info pills sit side by side at 55% size, anchored top-right: the TV/weather
+   pill at the edge, the NAS pill to its left (its right offset is set in app.js from
+   the stats pill's width). The glass behind them reads this scale back; keep it a plain scale(). */
+#stats, #nas { transform: scale(.55); transform-origin: top right; }
 .stats-row { display: flex; align-items: center; height: 100%; padding: 0 34px; }
 .stat { display: flex; align-items: center; margin-right: 34px; }
 .stat:last-child { margin-right: 0; }
@@ -80,7 +84,7 @@ body.preview #viewport { top: 40px; }
 .pill-div { width: 1px; height: 64px; margin: 0 34px 0 0; background: rgba(255,255,255,.13); flex: none; }
 
 /* NAS pill: a smaller sibling under the stats pill */
-#nas { right: 96px; top: 200px; height: 88px; border-radius: 26px; }
+#nas { right: 96px; top: 79px; height: 88px; border-radius: 26px; }
 #nas .stats-row { padding: 0 30px; }
 #nas .stat { margin-right: 28px; }
 #nas .stat:last-child { margin-right: 0; }

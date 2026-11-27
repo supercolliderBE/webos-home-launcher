@@ -400,8 +400,6 @@
     toggle('Weather', 'wx-cloud', function () { return wx.on ? 'On' : 'Off'; }, function () { wx.on = !wx.on; });
     toggle('Temperature', 'wx-sun', function () { return wx.units === 'f' ? '°F' : '°C'; }, function () { wx.units = wx.units === 'f' ? 'c' : 'f'; });
     if (cfg.nas && cfg.nas.url) toggle('NAS storage', 'folder', function () { return cfg.nas.on ? 'On' : 'Off'; }, function () { cfg.nas.on = !cfg.nas.on; pollNas(); });
-    if (cfg.services && cfg.services.monitors && cfg.services.monitors.length)
-      toggle('Services', 'shield', function () { return cfg.services.on ? 'On' : 'Off'; }, function () { cfg.services.on = !cfg.services.on; pollSvc(); });
     toggle('Icon style', 'photo', function () { return cfg.iconStyle === 'original' ? 'App icons' : 'Minimal'; },
       function () { cfg.iconStyle = cfg.iconStyle === 'original' ? 'minimal' : 'original'; });
     toggle('Rain & mist', 'waves', function () { return cfg.motion ? 'On' : 'Off'; }, function () { cfg.motion = !cfg.motion; });
@@ -654,38 +652,7 @@
     el.querySelector('.health').className = 'health' + (level === 'ok' ? '' : ' ' + level);
   }
 
-  // ------------------------------------------------------------- services (Uptime Kuma via Home Assistant)
-  // Each monitor: { name, id } where id is the Uptime Kuma monitor's entity name in Home
-  // Assistant (sensor.<id>_status), or a list of them shown as one (worst status wins).
-  var svcBusy = false, SVC_RANK = { up: 0, maintenance: 1, pending: 2, down: 3 };
-  function pollSvc() {
-    var c = Store.get().services, n = Store.get().nas, pill = $('#svc');
-    var url = (c && c.url) || (n && n.url);
-    if (!c || !c.on || !url || !c.monitors || !c.monitors.length) { pill.hidden = true; return; }
-    if (document.hidden || svcBusy) return;
-    svcBusy = true;
-    var mons = c.monitors.map(function (x) { return { name: x.name, ids: [].concat(x.id) }; }), ids = [];
-    mons.forEach(function (x) { x.ids.forEach(function (i) { ids.push('sensor.' + i + '_status'); }); });
-    Platform.haStates(url, ids).then(function (m) {
-      svcBusy = false;
-      var down = 0, known = 0, row = pill.querySelector('.svc-row'), html = '';
-      mons.forEach(function (x) {
-        var worst = null;
-        x.ids.forEach(function (i) {
-          var s = m['sensor.' + i + '_status'], st = s && SVC_RANK[s.state] !== undefined ? s.state : (s ? 'down' : null);
-          if (st && (worst === null || SVC_RANK[st] > SVC_RANK[worst])) worst = st;
-        });
-        if (!worst) return;   // not in Home Assistant: leave it out
-        known++; if (worst === 'down') down++;
-        html += '<span class="svc ' + worst + '"><i></i>' + esc(x.name) + '</span>';
-      });
-      if (!known) throw new Error('no monitors');
-      row.innerHTML = '<span class="svc-sum' + (down ? ' bad' : '') + '">' + (down ? down + ' down' : 'All up') + '</span>' + html;
-      pill.hidden = false;
-      paintPanel(pill);
-    }).catch(function () { svcBusy = false; pill.hidden = true; });
-  }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+
 
   function pollStats() {
     if (document.hidden || statsBusy) return;
@@ -713,7 +680,7 @@
       var x = g.offsetLeft, y = g.offsetTop;
       if (g.id === 'drawer') x = 1920 - g.offsetWidth;          // painted at its open position
       Scene.glass(c, x, y, g.offsetWidth, g.offsetHeight, tint);
-      if (g.id === 'stats' || g.id === 'nas' || g.id === 'svc') g._glassW = g.offsetWidth;
+      if (g.id === 'stats' || g.id === 'nas') g._glassW = g.offsetWidth;
     });
   }
 
@@ -748,9 +715,8 @@
   load();
   pollStats(); setInterval(pollStats, 3000);
   pollNas(); setInterval(pollNas, 60000);
-  pollSvc(); setInterval(pollSvc, 30000);
   setInterval(function () { updateWeather(false); }, 5 * 60 * 1000);   // uses the 30-minute cache
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { updateWeather(false); pollStats(); pollNas(); pollSvc(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { updateWeather(false); pollStats(); pollNas(); } });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { paintGlass(); if (focused) scrollDock(focused, true); });
 
   // Home pressed again while the launcher is open: close panels and refresh the list.

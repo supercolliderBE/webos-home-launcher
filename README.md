@@ -80,19 +80,6 @@ Setup:
 
 The TV fetches the entities itself through the Homebrew Channel, so the token never reaches the launcher page. The widget updates once a minute while the home screen is showing, hides itself when Home Assistant can't be reached, and can be switched off under Customise → NAS storage.
 
-## Services widget (optional)
-
-A small list of status dots under the clock for your [Uptime Kuma](https://github.com/louislam/uptime-kuma) monitors, read through Home Assistant's [Uptime Kuma integration](https://www.home-assistant.io/integrations/uptime_kuma/) (`sensor.<monitor>_status`). It uses the same token as the NAS widget. List the monitors to show in `tools/my-layout.json`. `id` is the monitor's entity name in Home Assistant; give a list to show several monitors as one dot (the worst status wins):
-
-```json
-"services": {"monitors": [
-  {"name": "Media",  "id": "media_server"},
-  {"name": "Photos", "id": ["photos_web", "photos_db"]}
-]}
-```
-
-It uses the NAS widget's Home Assistant address, or `"url"` inside `services` if set. Down services turn red and the summary reads "1 down". It updates every 30 seconds and can be switched off under Customise → Services.
-
 ## Undo
 
 - Home button and "No signal" screen: `ssh lg-tv /var/lib/webosbrew/home-launcher/uninstall.sh`

@@ -20,28 +20,5 @@
  "nas": {
   "url": "http://homeassistant.local:8123",
   "name": "mynas"
- },
- "services": {
-  "monitors": [
-   {
-    "name": "NAS",
-    "id": "my_nas"
-   },
-   {
-    "name": "Home Assistant",
-    "id": "home_assistant"
-   },
-   {
-    "name": "Media",
-    "id": "media_server"
-   },
-   {
-    "name": "Photos",
-    "id": [
-     "photos_web",
-     "photos_db"
-    ]
-   }
-  ]
  }
 }

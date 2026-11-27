@@ -17,10 +17,6 @@ var Store = (function () {
       // NAS storage from Home Assistant: its address and the NAS's entity name
       // (e.g. 'mynas' for sensor.mynas_volume_1_volume_used). Token: on the TV only.
       nas: { on: !!(d.nas && d.nas.url), url: (d.nas && d.nas.url) || '', name: (d.nas && d.nas.name) || '' },
-      // Uptime Kuma monitors from the same Home Assistant (or services.url):
-      // [{ name: 'Media', id: 'media_server' }, { name: 'Photos', id: ['photos_web', 'photos_db'] }]
-      services: { on: !!(d.services && d.services.monitors && d.services.monitors.length),
-                  url: (d.services && d.services.url) || '', monitors: (d.services && d.services.monitors) || [] },
       weather: { on: true, units: 'c', loc: d.weatherLoc || null }   // loc: { name, region, lat, lon } rounded to 0.1°; null = ask
     };
   }
@@ -31,9 +27,6 @@ var Store = (function () {
   var d0 = defaults();
   Object.keys(d0).forEach(function (k) { if (cfg[k] === undefined) cfg[k] = d0[k]; });
   if (!cfg.weather.loc && d0.weather.loc) cfg.weather.loc = d0.weather.loc;
-  // The monitor list comes from the layout file; only the on/off switch is kept here.
-  cfg.services.monitors = d0.services.monitors;
-  cfg.services.url = d0.services.url;
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
 

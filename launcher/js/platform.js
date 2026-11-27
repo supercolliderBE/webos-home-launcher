@@ -75,7 +75,7 @@ var Platform = (function () {
     },
     // CPU / memory / network from the kernel, read locally (one small shell call).
     stats: function () {
-      return exec('head -1 /proc/stat; grep -E "^(MemTotal|MemAvailable):" /proc/meminfo; ' +
+      return exec('head -1 /proc/stat; grep -E "^(MemTotal|MemAvailable|CmaTotal):" /proc/meminfo; ' +
                    'echo eth $(cat /sys/class/net/eth0/operstate); echo wlan $(cat /sys/class/net/wlan0/operstate); ' +
                    'grep -E "^ *(eth0|wlan0):" /proc/net/dev')
         .then(parseStats);
@@ -107,10 +107,13 @@ var Platform = (function () {
       }
       if (f[0] === 'MemTotal:') r.memTotal = +f[1];
       if (f[0] === 'MemAvailable:') r.memAvail = +f[1];
+      if (f[0] === 'CmaTotal:') r.cma = +f[1];
       if (f[0] === 'eth' && f[1] === 'up') r.net = 'Ethernet';
       if (f[0] === 'wlan' && f[1] === 'up' && !r.net) r.net = 'Wi-Fi';
     });
-    if (r.memTotal) r.mem = Math.round(100 * (1 - r.memAvail / r.memTotal));
+    // Memory in use out of what apps can have: the CMA pool (~1.2 GB on the CX, reserved
+    // for the video decoder and graphics) always counts as used, so it's left out.
+    if (r.memTotal) { var usable = r.memTotal - (r.cma || 0); r.mem = Math.round(100 * Math.max(0, 1 - r.memAvail / usable)); }
     if (!r.net) r.net = 'Offline';
     if (haveNet) {   // totals since boot, speeds from the change since the last poll
       var now = Date.now();

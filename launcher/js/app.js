@@ -399,6 +399,7 @@
     menuItem(b, 'Weather location', 'home', function () { openDrawer(locationView); }, { value: wx.loc ? wx.loc.name : 'Not set' });
     toggle('Weather', 'wx-cloud', function () { return wx.on ? 'On' : 'Off'; }, function () { wx.on = !wx.on; });
     toggle('Temperature', 'wx-sun', function () { return wx.units === 'f' ? '°F' : '°C'; }, function () { wx.units = wx.units === 'f' ? 'c' : 'f'; });
+    if (cfg.nas && cfg.nas.url) toggle('NAS storage', 'folder', function () { return cfg.nas.on ? 'On' : 'Off'; }, function () { cfg.nas.on = !cfg.nas.on; pollNas(); });
     toggle('Icon style', 'photo', function () { return cfg.iconStyle === 'original' ? 'App icons' : 'Minimal'; },
       function () { cfg.iconStyle = cfg.iconStyle === 'original' ? 'minimal' : 'original'; });
     toggle('Rain & mist', 'waves', function () { return cfg.motion ? 'On' : 'Off'; }, function () { cfg.motion = !cfg.motion; });
@@ -573,12 +574,56 @@
     return (n < 10 && i > 0 ? n.toFixed(1) : Math.round(n)) + ' ' + u[i];
   }
   function rate(n) { return bytes(n) + '/s'; }
-  // Repaint the pill's glass only when its size changes.
-  var pillW = 0;
-  function paintPill() {
-    var g = $('#stats'), w = g.offsetWidth;
-    if (w === pillW) return;
-    pillW = w; Scene.glass(g.querySelector('.glass-bg'), g.offsetLeft, g.offsetTop, w, g.offsetHeight, 'rgba(10,14,20,.5)');
+  // Repaint a pill's glass only when its size changes.
+  function paintPill() { paintPanel($('#stats')); }
+  function paintPanel(g) {
+    var w = g.offsetWidth;
+    if (!w || w === g._glassW || !sceneReady) return;
+    g._glassW = w; Scene.glass(g.querySelector('.glass-bg'), g.offsetLeft, g.offsetTop, w, g.offsetHeight, 'rgba(10,14,20,.5)');
+  }
+
+  // ------------------------------------------------------------- NAS (via Home Assistant)
+  var nasBusy = false;
+  function nasIds(p) {
+    var ids = ['sensor.' + p + '_volume_1_volume_used', 'sensor.' + p + '_volume_1_used_space', 'sensor.' + p + '_volume_1_status'];
+    for (var d = 1; d <= 4; d++) ids.push('sensor.' + p + '_drive_' + d + '_temperature', 'sensor.' + p + '_drive_' + d + '_status',
+      'binary_sensor.' + p + '_drive_' + d + '_exceeded_max_bad_sectors', 'binary_sensor.' + p + '_drive_' + d + '_below_min_remaining_life');
+    return ids;
+  }
+  function toBytes(v, unit) {
+    var k = { B: 1, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KIB: 1024, MIB: 1048576, GIB: 1073741824, TIB: 1099511627776 }[String(unit).toUpperCase()];
+    return k ? v * k : NaN;
+  }
+  function pollNas() {
+    var n = Store.get().nas, pill = $('#nas');
+    if (!n || !n.on || !n.url || !n.name) { pill.hidden = true; return; }
+    if (document.hidden || nasBusy) return;
+    nasBusy = true;
+    var p = n.name.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    Platform.haStates(n.url, nasIds(p)).then(function (m) {
+      nasBusy = false;
+      function st(id) { return m[id] ? m[id].state : undefined; }
+      var pct = parseFloat(st('sensor.' + p + '_volume_1_volume_used'));
+      if (isNaN(pct)) throw new Error('no volume');
+      var u = m['sensor.' + p + '_volume_1_used_space'], used = u ? toBytes(parseFloat(u.state), u.unit) : NaN;
+      var health = 'ok', vs = st('sensor.' + p + '_volume_1_status'), temps = [];
+      if (vs && vs !== 'normal') health = /crash|fail|degrad/.test(vs) ? 'bad' : 'warn';
+      for (var d = 1; d <= 4; d++) {
+        var t = st('sensor.' + p + '_drive_' + d + '_temperature'), ds = st('sensor.' + p + '_drive_' + d + '_status');
+        if (t !== undefined && t !== 'unavailable') temps.push(Math.round(parseFloat(t)) + '°');
+        if (ds && ds !== 'normal' && ds !== 'unavailable') health = /crash|fail/.test(ds) ? 'bad' : (health === 'bad' ? 'bad' : 'warn');
+        if (st('binary_sensor.' + p + '_drive_' + d + '_exceeded_max_bad_sectors') === 'on' ||
+            st('binary_sensor.' + p + '_drive_' + d + '_below_min_remaining_life') === 'on') health = health === 'bad' ? 'bad' : 'warn';
+      }
+      setRing('nas-vol', Math.round(pct));
+      pill.querySelector('.nas-name').textContent = n.name;
+      $('#nas-space .stat-val').textContent = isNaN(used) ? '–' : bytes(used) + ' / ' + bytes(used / (pct / 100));
+      $('#nas-drives .stat-val').textContent = temps.length ? temps.join(' · ') : '–';
+      $('#nas-drives .stat-lbl').textContent = health === 'ok' ? 'Drives' : health === 'warn' ? 'Drives · check' : 'Drives · fault';
+      $('#nas-drives .health').className = 'health' + (health === 'ok' ? '' : ' ' + health);
+      pill.hidden = false;
+      paintPanel(pill);
+    }).catch(function () { nasBusy = false; pill.hidden = true; });
   }
   function pollStats() {
     if (document.hidden || statsBusy) return;
@@ -595,12 +640,12 @@
 
   function paintGlass() {
     Array.prototype.forEach.call(document.querySelectorAll('.glass'), function (g) {
-      var c = g.querySelector('.glass-bg'); if (!c) return;
+      var c = g.querySelector('.glass-bg'); if (!c || !g.offsetWidth) return;
       var tint = g.id === 'overlay' ? 'rgba(8,12,18,.62)' : g.id === 'drawer' ? 'rgba(8,11,16,.72)' : 'rgba(10,14,20,.5)';
       var x = g.offsetLeft, y = g.offsetTop;
       if (g.id === 'drawer') x = 1920 - g.offsetWidth;          // painted at its open position
       Scene.glass(c, x, y, g.offsetWidth, g.offsetHeight, tint);
-      if (g.id === 'stats') pillW = g.offsetWidth;
+      if (g.id === 'stats' || g.id === 'nas') g._glassW = g.offsetWidth;
     });
   }
 
@@ -634,8 +679,9 @@
   }
   load();
   pollStats(); setInterval(pollStats, 3000);
+  pollNas(); setInterval(pollNas, 60000);
   setInterval(function () { updateWeather(false); }, 5 * 60 * 1000);   // uses the 30-minute cache
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { updateWeather(false); pollStats(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { updateWeather(false); pollStats(); pollNas(); } });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { paintGlass(); if (focused) scrollDock(focused, true); });
 
   // Home pressed again while the launcher is open: close panels and refresh the list.

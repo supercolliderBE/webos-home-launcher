@@ -63,6 +63,16 @@ var Platform = (function () {
     launch: function (item) {
       return luna('luna://com.webos.applicationManager/launch', { id: item.id });
     },
+    // Home Assistant entity states, fetched by the TV itself so the access token
+    // (root-only file /var/lib/webosbrew/ha-token) never reaches this page.
+    haStates: function (url, ids) {
+      if (!/^https?:\/\/[\w.\-]+(:\d+)?$/.test(url)) return Promise.reject(new Error('bad url'));
+      ids = ids.filter(function (i) { return /^[a-z_]+\.[a-z0-9_]+$/.test(i); });
+      var cmd = 'T=/var/lib/webosbrew/ha-token; [ -r $T ] || { echo NOTOKEN; exit 0; }; ' +
+                'H="Authorization: Bearer $(tr -d \'\\n\\r \' < $T)"; for e in ' + ids.join(' ') +
+                '; do curl -s -m 4 -H "$H" ' + url + '/api/states/$e; echo; done';
+      return exec(cmd).then(parseHA);
+    },
     // CPU / memory / network from the kernel, read locally (one small shell call).
     stats: function () {
       return exec('head -1 /proc/stat; grep -E "^(MemTotal|MemAvailable):" /proc/meminfo; ' +
@@ -71,6 +81,17 @@ var Platform = (function () {
         .then(parseStats);
     }
   };
+
+  function parseHA(out) {
+    if (/^NOTOKEN/.test(out)) throw new Error('no token');
+    var m = {}, n = 0;
+    out.split('\n').forEach(function (l) {
+      if (l.charAt(0) !== '{') return;
+      try { var e = JSON.parse(l); if (e.entity_id) { m[e.entity_id] = { state: e.state, unit: (e.attributes || {}).unit_of_measurement || '' }; n++; } } catch (x) {}
+    });
+    if (!n) throw new Error('no data');
+    return m;
+  }
 
   var prevCpu = null, prevNet = null;
   function parseStats(out) {
@@ -107,6 +128,21 @@ var Platform = (function () {
     },
     iconURL: function (item) { return item.previewIcon || ''; },
     launch: function (item) { return Promise.resolve({ preview: true }); },
+    // Simulated NAS: two healthy drives, half full.
+    haStates: function (url, ids) {
+      var m = {}, p = ids.length ? ids[0].split('.')[1].replace(/_volume_1_.*$/, '') : 'nas';
+      function set(id, state, unit) { if (ids.indexOf(id) >= 0) m[id] = { state: String(state), unit: unit || '' }; }
+      set('sensor.' + p + '_volume_1_volume_used', 48.9, '%');
+      set('sensor.' + p + '_volume_1_used_space', 1.874, 'TB');
+      set('sensor.' + p + '_volume_1_status', 'normal');
+      [1, 2].forEach(function (d) {
+        set('sensor.' + p + '_drive_' + d + '_temperature', 21 + d, '°C');
+        set('sensor.' + p + '_drive_' + d + '_status', 'normal');
+        set('binary_sensor.' + p + '_drive_' + d + '_exceeded_max_bad_sectors', 'off');
+        set('binary_sensor.' + p + '_drive_' + d + '_below_min_remaining_life', 'off');
+      });
+      return Promise.resolve(m);
+    },
     // Simulated in the preview (the TV reads the real values).
     stats: (function () {
       var cpu = 14, mem = 66, rx = 3.4e9, tx = 4.1e8, rr = 2.2e6, tr = 1.2e5;

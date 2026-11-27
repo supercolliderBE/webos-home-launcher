@@ -14,6 +14,10 @@
   --text-faint: rgba(226, 233, 240, .42);
   --cpu: #7dd3fc;
   --mem: #c4b5fd;
+  --nas: #7fd1c7;
+  --ok: #8fd4a8;
+  --warn: #e6c27a;
+  --bad: #ef8f8f;
   --font: 'LGUI', -apple-system, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -74,6 +78,21 @@ body.preview #viewport { top: 40px; }
 /* ---------- weather (inside the stats pill) ---------- */
 .pill-sec { display: flex; align-items: center; margin-right: 34px; }
 .pill-div { width: 1px; height: 64px; margin: 0 34px 0 0; background: rgba(255,255,255,.13); flex: none; }
+
+/* NAS pill: a smaller sibling under the stats pill */
+#nas { right: 96px; top: 200px; height: 88px; border-radius: 26px; }
+#nas .stats-row { padding: 0 30px; }
+#nas .stat { margin-right: 28px; }
+#nas .stat:last-child { margin-right: 0; }
+#nas .pill-div { height: 46px; margin-right: 28px; }
+#nas svg { width: 46px; height: 46px; margin-right: 12px; }
+#nas .arc { stroke: var(--nas); }
+#nas .stat-val { font-size: 26px; min-width: 0; white-space: nowrap; }
+#nas .stat-lbl { font-size: 15px; margin-top: 3px; white-space: nowrap; }
+#nas-vol .stat-val { min-width: 58px; }
+#nas .health { width: 12px; height: 12px; border-radius: 50%; margin-right: 14px; background: var(--ok); box-shadow: 0 0 10px var(--ok); flex: none; }
+#nas .health.warn { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+#nas .health.bad { background: var(--bad); box-shadow: 0 0 12px var(--bad); }
 #wx .wx-icon { width: 56px; height: 56px; margin-right: 12px; color: var(--text); }
 #wx .wx-icon svg { width: 100%; height: 100%; display: block; }
 #wx .wx-temp { font-size: 50px; font-weight: 300; line-height: 1; color: var(--text); margin-right: 18px; }
@@ -205,7 +224,7 @@ body.preview #viewport { top: 40px; }
 .field-note { font-size: 22px; color: var(--text-faint); margin: 12px 0 28px; }
 
 /* ---------- toast ---------- */
-#toast { position: absolute; left: 50%; top: 214px; transform: translate(-50%, -20px); opacity: 0; z-index: 9;
+#toast { position: absolute; left: 50%; top: 320px; transform: translate(-50%, -20px); opacity: 0; z-index: 9;
   background: rgba(240,244,248,.95); color: #0b0f14; font-size: 26px; padding: 16px 32px; border-radius: 40px;
   transition: opacity .2s, transform .2s; pointer-events: none; white-space: nowrap; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }

@@ -14,6 +14,9 @@ var Store = (function () {
       showHidden: false,
       iconStyle: 'minimal',             // 'minimal' line icons | 'original' app icons
       motion: true,                     // rain + drifting mist
+      // NAS storage from Home Assistant: its address and the NAS's entity name
+      // (e.g. 'mynas' for sensor.mynas_volume_1_volume_used). Token: on the TV only.
+      nas: { on: !!(d.nas && d.nas.url), url: (d.nas && d.nas.url) || '', name: (d.nas && d.nas.name) || '' },
       weather: { on: true, units: 'c', loc: d.weatherLoc || null }   // loc: { name, region, lat, lon } rounded to 0.1°; null = ask
     };
   }

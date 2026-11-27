@@ -1,9 +1,24 @@
 {
- "favourites": ["org.webosbrew.hbchannel", "com.webos.app.hdmi1"],
+ "favourites": [
+  "org.webosbrew.hbchannel",
+  "com.webos.app.hdmi1"
+ ],
  "hidden": [],
  "overrides": {
-  "com.webos.app.hdmi1": {"name": "Console", "icon": "glyph:gamepad"}
+  "com.webos.app.hdmi1": {
+   "name": "Console",
+   "icon": "glyph:gamepad"
+  }
  },
  "clock24": true,
- "weatherLoc": {"name": "Your town", "region": "Country", "lat": 0.0, "lon": 0.0}
+ "weatherLoc": {
+  "name": "Your town",
+  "region": "Country",
+  "lat": 0.0,
+  "lon": 0.0
+ },
+ "nas": {
+  "url": "http://homeassistant.local:8123",
+  "name": "mynas"
+ }
 }

@@ -56,6 +56,26 @@
         </div>
       </div>
 
+      <!-- NAS storage, read from Home Assistant (off until set up; see README) -->
+      <div id="nas" class="glass" hidden>
+        <canvas class="glass-bg"></canvas>
+        <div class="stats-row">
+          <div class="stat" id="nas-vol">
+            <svg viewBox="0 0 60 60"><circle class="track" cx="30" cy="30" r="25"/><circle class="arc" cx="30" cy="30" r="25"/></svg>
+            <div class="stat-text"><span class="stat-val">–</span><span class="stat-lbl nas-name">NAS</span></div>
+          </div>
+          <div class="pill-div"></div>
+          <div class="stat" id="nas-space">
+            <div class="stat-text"><span class="stat-val">–</span><span class="stat-lbl">Used</span></div>
+          </div>
+          <div class="pill-div"></div>
+          <div class="stat" id="nas-drives">
+            <i class="health"></i>
+            <div class="stat-text"><span class="stat-val">–</span><span class="stat-lbl">Drives</span></div>
+          </div>
+        </div>
+      </div>
+
       <div id="dock">
         <div id="dock-clip"><div id="dock-track"></div></div>
       </div>

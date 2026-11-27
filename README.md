@@ -10,7 +10,8 @@ network figures. The Home button opens it instead of LG's ribbon, and the
 - **Favourites:** apps and HDMI inputs are favourited separately and can be reordered.
 - **Customisation:** each tile can be renamed and given its own icon and colour, including device icons for consoles, soundbars and PCs. Apps can be hidden.
 - **All apps:** lists every app and input, including the Homebrew Channel. The LG Content Store is left out.
-- **Network use:** none, apart from the weather (Open-Meteo, coordinates rounded to ~10 km, every 30 minutes while the screen is visible, can be switched off).
+- **Network use:** none, apart from the weather (Open-Meteo, coordinates rounded to ~10 km, every 30 minutes while the screen is visible, can be switched off) and, if you set it up, your own Home Assistant on your home network.
+- **NAS widget (optional):** a Synology's volume usage, drive temperatures and health, read from Home Assistant's Synology integration.
 - **Remote:** OK opens, holding OK opens options, Back closes.
 
 Only tested on an LG OLED CX, webOS 5.6.2. Other models and firmware will differ.
@@ -54,6 +55,28 @@ ssh lg-tv 'echo <your computer IP> > /var/lib/webosbrew/admin-ip'   # who may re
 Re-rendering images:
 - `node tools/render-wallpaper.mjs` renders `launcher/data/wallpaper.jpg` from the procedural scene in `launcher/js/scene.js`.
 - `tools/render-nosignal.sh` then makes the 4K "No signal" picture.
+
+## NAS widget (optional)
+
+This needs Home Assistant with the [Synology DSM integration](https://www.home-assistant.io/integrations/synology_dsm/). The widget reads these entities, where `<name>` is your NAS's entity name in Home Assistant:
+- `sensor.<name>_volume_1_volume_used`
+- `sensor.<name>_volume_1_used_space`
+- `sensor.<name>_volume_1_status`
+- `sensor.<name>_drive_N_temperature` and `sensor.<name>_drive_N_status`
+- the drive bad-sector and remaining-life binary sensors
+
+Setup:
+
+1. In Home Assistant, create a long-lived access token: Profile → Security. Home Assistant tokens can't be limited to read-only, so a separate non-admin user is safer. The launcher only ever reads.
+2. Copy the token, then save it on the TV without it ever appearing on screen or in your shell history:
+   ```sh
+   pbpaste > ~/.ha-tv-token && chmod 600 ~/.ha-tv-token     # macOS
+   scp ~/.ha-tv-token lg-tv:/var/lib/webosbrew/ha-token
+   ssh lg-tv chmod 600 /var/lib/webosbrew/ha-token
+   ```
+3. Add `"nas": {"url": "http://<home-assistant>:8123", "name": "<name>"}` to `tools/my-layout.json`, then rebuild `tv-data.js` and the package.
+
+The TV fetches the entities itself through the Homebrew Channel, so the token never reaches the launcher page. The widget updates once a minute while the home screen is showing, hides itself when Home Assistant can't be reached, and can be switched off under Customise → NAS storage.
 
 ## Undo
 

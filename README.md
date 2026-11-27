@@ -65,6 +65,7 @@ This needs Home Assistant with the [Synology DSM integration](https://www.home-a
 - `sensor.<name>_drive_N_temperature` and `sensor.<name>_drive_N_status`
 - the drive bad-sector and remaining-life binary sensors
 - `sensor.<name>_cpu_utilization_total` and `sensor.<name>_memory_usage_real` (optional: each ring hides itself if missing)
+- `binary_sensor.<name>_security_status` (optional): Security Advisor. Shows "Safe", or names the flagged categories with an amber or red dot
 
 Setup:
 
@@ -78,6 +79,19 @@ Setup:
 3. Add `"nas": {"url": "http://<home-assistant>:8123", "name": "<name>"}` to `tools/my-layout.json`, then rebuild `tv-data.js` and the package.
 
 The TV fetches the entities itself through the Homebrew Channel, so the token never reaches the launcher page. The widget updates once a minute while the home screen is showing, hides itself when Home Assistant can't be reached, and can be switched off under Customise → NAS storage.
+
+## Services widget (optional)
+
+A row of status dots for your [Uptime Kuma](https://github.com/louislam/uptime-kuma) monitors, read through Home Assistant's [Uptime Kuma integration](https://www.home-assistant.io/integrations/uptime_kuma/) (`sensor.<monitor>_status`). It uses the same token as the NAS widget. List the monitors to show in `tools/my-layout.json`. `id` is the monitor's entity name in Home Assistant; give a list to show several monitors as one dot (the worst status wins):
+
+```json
+"services": {"monitors": [
+  {"name": "Media",  "id": "media_server"},
+  {"name": "Photos", "id": ["photos_web", "photos_db"]}
+]}
+```
+
+It uses the NAS widget's Home Assistant address, or `"url"` inside `services` if set. Down services turn red and the summary reads "1 down". It updates every 30 seconds and can be switched off under Customise → Services.
 
 ## Undo
 

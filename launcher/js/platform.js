@@ -87,7 +87,7 @@ var Platform = (function () {
     var m = {}, n = 0;
     out.split('\n').forEach(function (l) {
       if (l.charAt(0) !== '{') return;
-      try { var e = JSON.parse(l); if (e.entity_id) { m[e.entity_id] = { state: e.state, unit: (e.attributes || {}).unit_of_measurement || '' }; n++; } } catch (x) {}
+      try { var e = JSON.parse(l); if (e.entity_id) { m[e.entity_id] = { state: e.state, unit: (e.attributes || {}).unit_of_measurement || '', attrs: e.attributes || {} }; n++; } } catch (x) {}
     });
     if (!n) throw new Error('no data');
     return m;
@@ -128,10 +128,14 @@ var Platform = (function () {
     },
     iconURL: function (item) { return item.previewIcon || ''; },
     launch: function (item) { return Promise.resolve({ preview: true }); },
-    // Simulated NAS: two healthy drives, half full.
+    // Simulated NAS (two healthy drives, half full, one security warning) and
+    // services (all up except one, to show the "down" look).
     haStates: function (url, ids) {
       var m = {}, p = ids.length ? ids[0].split('.')[1].replace(/_volume_1_.*$/, '') : 'nas';
-      function set(id, state, unit) { if (ids.indexOf(id) >= 0) m[id] = { state: String(state), unit: unit || '' }; }
+      function set(id, state, unit, attrs) { if (ids.indexOf(id) >= 0) m[id] = { state: String(state), unit: unit || '', attrs: attrs || {} }; }
+      ids.forEach(function (id) { if (/_status$/.test(id) && id.indexOf(p + '_') < 0) set(id, /media/.test(id) ? 'down' : 'up'); });
+      set('binary_sensor.' + p + '_security_status', 'on', '',
+        { malware: 'safe', network: 'safe', systemCheck: 'warning', update: 'safe', userInfo: 'safe' });
       set('sensor.' + p + '_volume_1_volume_used', 48.9, '%');
       set('sensor.' + p + '_volume_1_used_space', 1.874, 'TB');
       set('sensor.' + p + '_volume_1_status', 'normal');

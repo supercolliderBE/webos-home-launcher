@@ -82,7 +82,18 @@
             <i class="health"></i>
             <div class="stat-text"><span class="stat-val">–</span><span class="stat-lbl">Drives</span></div>
           </div>
+          <div class="pill-div nas-sec-div" hidden></div>
+          <div class="stat" id="nas-sec" hidden>
+            <i class="health"></i>
+            <div class="stat-text"><span class="stat-val">–</span><span class="stat-lbl">Security</span></div>
+          </div>
         </div>
+      </div>
+
+      <!-- Service status from Uptime Kuma, via Home Assistant (off until set up; see README) -->
+      <div id="svc" class="glass" hidden>
+        <canvas class="glass-bg"></canvas>
+        <div class="svc-row"></div>
       </div>
 
       <div id="dock">

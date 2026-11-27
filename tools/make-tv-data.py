@@ -65,7 +65,7 @@ for n, aid in enumerate(INPUT_IDS, 1):
 
 # First-run layout: your own in tools/my-layout.json (not in the repo; see
 # tools/my-layout.example.json), otherwise an empty one.
-defaults = {"favourites": [], "hidden": [], "overrides": {}, "clock24": True, "weatherLoc": None, "nas": None}
+defaults = {"favourites": [], "hidden": [], "overrides": {}, "clock24": True, "weatherLoc": None, "nas": None, "services": None}
 try:
     defaults.update(json.load(open(os.path.join(ROOT, "tools", "my-layout.json"))))
 except FileNotFoundError:

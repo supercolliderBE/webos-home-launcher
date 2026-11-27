@@ -179,13 +179,13 @@ body.preview #viewport { top: 40px; }
 /* ---------- all apps overlay ---------- */
 #overlay { left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; visibility: hidden; transition: opacity .22s, visibility 0s .22s; z-index: 4; }
 #overlay.open { opacity: 1; visibility: visible; transition: opacity .22s; }
-.ov-head { position: absolute; left: 100px; top: 70px; display: flex; align-items: baseline; }
+#overlay .ov-head { position: absolute; left: 100px; top: 70px; display: flex; align-items: baseline; }
 .ov-head h1 { margin: 0; font-size: 56px; font-weight: 300; }
 #ov-count { margin-left: 18px; font-size: 28px; color: var(--text-faint); }
-.ov-scroll { position: absolute; top: 170px; left: 0; right: 0; bottom: 0; overflow: hidden; }
-#ov-body { padding: 30px 100px 120px; transition: transform .25s ease-out; }
+#overlay .ov-scroll { position: absolute; top: 150px; left: 0; right: 0; bottom: 0; overflow: hidden; }
+#ov-body { padding: 20px 100px 60px; transition: transform .25s ease-out; }
 .ov-section h2 { margin: 10px 0 30px; font-size: 18px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--text-faint); }
-.ov-grid { display: grid; grid-template-columns: repeat(8, 150px); grid-gap: 40px 60px; margin-bottom: 50px; }
+.ov-grid { display: grid; grid-template-columns: repeat(8, 150px); grid-gap: 30px 60px; margin-bottom: 36px; }
 .ov-grid .tile { width: 150px; margin: 0; }
 .ov-grid .gt { width: 150px; height: 150px; border-radius: 38px; }
 .ov-grid .label { font-size: 24px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }

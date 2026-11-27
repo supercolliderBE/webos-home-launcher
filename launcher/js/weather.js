@@ -25,6 +25,23 @@ var Weather = (function () {
     return { icon: 'wx-cloud', text: '' };
   }
 
+  // WMO weather code → the home screen's scene and what falls in front of it.
+  //   scene: which rendered picture; night: dim it (clear nights have their own);
+  //   fall: none | drizzle | light | rain | heavy | snow | heavysnow; storm: lightning.
+  function scene(code, day) {
+    var w = { scene: 'overcast', night: !day, fall: 'none', storm: false };
+    if (code === 0 || code === 1) w.scene = day ? 'clear' : 'night';
+    else if (code === 2) w.scene = day ? 'partly' : 'night';
+    else if (code === 45 || code === 48) w.scene = 'fog';
+    else if (code >= 51 && code <= 57) w.fall = 'drizzle';
+    else if (code === 61 || code === 80) w.fall = 'light';
+    else if (code === 63 || code === 66 || code === 81) w.fall = 'rain';
+    else if (code === 65 || code === 67 || code === 82) w.fall = 'heavy';
+    else if ((code >= 71 && code <= 77) || code === 85 || code === 86) { w.scene = 'snow'; w.fall = code === 75 || code === 86 ? 'heavysnow' : 'snow'; }
+    else if (code >= 95) { w.fall = 'heavy'; w.storm = true; }
+    return w;
+  }
+
   function round1(v) { return Math.round(v * 10) / 10; }
 
   function getJSON(url) {
@@ -50,17 +67,18 @@ var Weather = (function () {
       hours.push({ hour: ('0' + hh).slice(-2), temp: Math.round(hr.temperature_2m[j]), icon: describe(hr.weather_code[j], day).icon,
                    rain: hr.precipitation_probability ? hr.precipitation_probability[j] : null });
     }
-    return { temp: Math.round(c.temperature_2m), feels: Math.round(c.apparent_temperature), icon: now.icon, text: now.text,
+    return { code: c.weather_code, day: c.is_day === 1, temp: Math.round(c.temperature_2m), feels: Math.round(c.apparent_temperature), icon: now.icon, text: now.text,
              hi: Math.round(d.daily.temperature_2m_max[0]), lo: Math.round(d.daily.temperature_2m_min[0]), hours: hours, units: units };
   }
 
   return {
     describe: describe,
+    scene: scene,
     cached: function (loc) { var c = cached(); return c && loc && c.key === loc.lat + ',' + loc.lon ? c : null; },
     // Returns { data, fresh } — cached data when the network is unavailable.
     get: function (loc, units, force) {
       var key = loc.lat + ',' + loc.lon, c = cached();
-      if (c && c.key === key && c.units === units && !force && Date.now() - c.at < MAX_AGE) return Promise.resolve(c);
+      if (c && c.key === key && c.units === units && !force && Date.now() - c.at < MAX_AGE && c.data.code !== undefined) return Promise.resolve(c);
       var url = API + '?latitude=' + round1(loc.lat) + '&longitude=' + round1(loc.lon) +
         '&current=temperature_2m,apparent_temperature,weather_code,is_day' +
         '&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min' +

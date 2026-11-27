@@ -13,7 +13,8 @@ var Store = (function () {
       clock24: d.clock24 !== false,
       showHidden: false,
       iconStyle: 'minimal',             // 'minimal' line icons | 'original' app icons
-      motion: true,                     // rain + drifting mist
+      motion: true,                     // rain/snow + drifting mist
+      wxScene: true,                    // the scene follows the weather (needs Weather on)
       // NAS storage from Home Assistant: its address and the NAS's entity name
       // (e.g. 'mynas' for sensor.mynas_volume_1_volume_used). Token: on the TV only.
       nas: { on: !!(d.nas && d.nas.url), url: (d.nas && d.nas.url) || '', name: (d.nas && d.nas.name) || '' },

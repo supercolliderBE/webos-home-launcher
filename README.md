@@ -1,7 +1,7 @@
 # Home launcher for a rooted LG webOS TV
 
-An offline home screen for a rooted LG OLED CX (webOS 5): a rainy alpine scene,
-floating frosted-glass icons, the clock, the weather, and live CPU, memory and
+An offline home screen for a rooted LG OLED CX (webOS 5): an alpine scene that
+follows the weather (sun, cloud, fog, rain, snow, storms, night), floating frosted-glass icons, the clock, the weather, and live CPU, memory and
 network figures. The Home button opens it instead of LG's ribbon, and the
 "No signal" screen on an empty input shows the same scene.
 
@@ -53,7 +53,9 @@ ssh lg-tv 'echo <your computer IP> > /var/lib/webosbrew/admin-ip'   # who may re
 ```
 
 Re-rendering images:
-- `node tools/render-wallpaper.mjs` renders `launcher/data/wallpaper.jpg` from the procedural scene in `launcher/js/scene.js`.
+- `node tools/render-wallpaper.mjs [name ...]` renders the procedural scene in `launcher/js/scene.js`, one picture per sky: `overcast` → `launcher/data/wallpaper.jpg` (also used for rain and storms), and `clear`, `partly`, `fog`, `snow`, `night` → `launcher/data/scenes/<name>.jpg`. With no names it renders all six.
+
+The scene follows the current weather code: the picture, rain (four strengths), snow, lightning in thunderstorms, thicker mist in fog, and a dimmed scene after dark. It changes with the 30-minute weather update and needs no extra network calls. Customise → Scene → Fixed keeps the original stormy scene. To try one out in the preview, serve `launcher/` over HTTP (e.g. `python3 -m http.server -d launcher`) and add `?wx=<WMO code>` to the address, with `,night` for the night version: `?wx=75` heavy snow, `?wx=95` thunderstorm, `?wx=0,night` clear night.
 - `tools/render-nosignal.sh` then makes the 4K "No signal" picture.
 
 ## NAS widget (optional)

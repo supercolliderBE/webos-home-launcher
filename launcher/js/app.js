@@ -402,7 +402,8 @@
     if (cfg.nas && cfg.nas.url) toggle('NAS storage', 'folder', function () { return cfg.nas.on ? 'On' : 'Off'; }, function () { cfg.nas.on = !cfg.nas.on; pollNas(); });
     toggle('Icon style', 'photo', function () { return cfg.iconStyle === 'original' ? 'App icons' : 'Minimal'; },
       function () { cfg.iconStyle = cfg.iconStyle === 'original' ? 'minimal' : 'original'; });
-    toggle('Rain & mist', 'waves', function () { return cfg.motion ? 'On' : 'Off'; }, function () { cfg.motion = !cfg.motion; });
+    toggle('Scene', 'photo', function () { return cfg.wxScene ? 'Follows weather' : 'Fixed'; }, function () { cfg.wxScene = !cfg.wxScene; });
+    toggle('Rain, snow & mist', 'waves', function () { return cfg.motion ? 'On' : 'Off'; }, function () { cfg.motion = !cfg.motion; });
     toggle('Clock', 'gear', function () { return cfg.clock24 ? '24-hour' : '12-hour'; }, function () { cfg.clock24 = !cfg.clock24; });
     toggle('Show hidden apps', 'folder', function () { return cfg.showHidden ? 'On' : 'Off'; }, function () { cfg.showHidden = !cfg.showHidden; });
     menuItem(b, 'Export layout', 'usb', exportLayout);
@@ -465,6 +466,18 @@
       }
     }
     paintPill();
+    applyScene(wx.on && res && res.data);
+  }
+
+  // The scene follows the weather (Customise → Scene). Without weather, or with it switched
+  // off, it's the original stormy scene with light rain. ?wx=<WMO code>[,night] tries one out.
+  function applyScene(d) {
+    var cfg = Store.get(), test = /[?&]wx=(\d+)(,night)?/.exec(location.search), w;
+    if (test) w = Weather.scene(+test[1], !test[2]);
+    else if (cfg.wxScene && d && d.code !== undefined) w = Weather.scene(d.code, d.day);
+    else w = { scene: 'overcast', night: false, fall: 'light', storm: false };
+    stage.className = (stage.className.replace(/\bsky-\w+/g, '') + ' sky-' + w.scene + (w.night ? ' sky-night' : '')).replace(/\s+/g, ' ').trim();
+    Scene.setWeather(w).then(function (changed) { if (changed && sceneReady) paintGlass(); });
   }
   function updateWeather(force) {
     var wx = Store.get().weather;

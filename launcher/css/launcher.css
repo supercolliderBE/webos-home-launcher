@@ -45,6 +45,14 @@ body.preview #viewport { top: 40px; }
 .fog-b { top: 690px; height: 200px; animation-duration: 110s; animation-delay: -40s; opacity: .8; }
 @keyframes drift { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
 #stage.still .fog { animation-play-state: paused; }
+/* how much drifting mist each sky gets */
+.fog { transition: opacity 3s; }
+#stage.sky-clear .fog { opacity: .2; }
+#stage.sky-partly .fog { opacity: .45; }
+#stage.sky-night .fog { opacity: .35; }
+#stage.sky-fog .fog { opacity: 1; }
+#stage.sky-fog .fog-a { background: radial-gradient(ellipse at center, rgba(190,198,206,.32) 0%, rgba(190,198,206,0) 70%); height: 340px; top: 470px; }
+#stage.sky-snow .fog { opacity: .7; }
 
 /* ---------- glass panels ---------- */
 .glass { position: absolute; overflow: hidden; }

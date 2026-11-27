@@ -64,6 +64,7 @@ This needs Home Assistant with the [Synology DSM integration](https://www.home-a
 - `sensor.<name>_volume_1_status`
 - `sensor.<name>_drive_N_temperature` and `sensor.<name>_drive_N_status`
 - the drive bad-sector and remaining-life binary sensors
+- `sensor.<name>_cpu_utilization_total` and `sensor.<name>_memory_usage_real` (optional: each ring hides itself if missing)
 
 Setup:
 
